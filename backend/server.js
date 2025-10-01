@@ -208,6 +208,7 @@ const generalLedgerSetupRoutes = require("./routes/generalLedgerSetup");
 const reconciliationSettingsRoutes = require("./routes/reconciliationSettings");
 const outsideBrokerRoutes = require("./routes/outsideBroker");
 const lawyerRoutes = require("./routes/lawyer");
+const emailRoutes = require('./routes/email'); // Add email router
 
 // API Routes Registration
 app.use("/api/reminders", reminderRoutes);
@@ -230,6 +231,7 @@ app.use("/api/general-ledger-setup", generalLedgerSetupRoutes);
 app.use("/api/reconciliation-settings", reconciliationSettingsRoutes);
 app.use("/api/outside-brokers", outsideBrokerRoutes);
 app.use("/api/lawyers", lawyerRoutes);
+app.use('/api/email', emailRoutes); // Use email router
 
 // Test endpoint
 app.get("/api/test-listing-route/:number", async (req, res) => {

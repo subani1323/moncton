@@ -1352,6 +1352,156 @@ const TradeInfo = ({ user }) => {
     setReferenceNumber((prev) => prev + 1);
   };
 
+  // Email PDF invoice handler
+  const handleEmailPDF = async () => {
+    const brokerEmail = invoiceFirstBroker.email;
+    if (!brokerEmail) {
+      toast.error('No email address found for this broker');
+      return;
+    }
+
+    try {
+      // Prepare invoice data
+      const invoiceData = {
+        date: invoiceForm.date,
+        brokerageName: invoiceFirstBroker.company || '',
+        brokerageAddress: invoiceFirstBroker.address || '',
+        re: propertyTypeValue === 'SALE' ? 'AGREEMENT OF PURCHASE AND SALE' : 'AGREEMENT OF LEASE',
+        tradeNumber: selectedInvoiceTrade.tradeNumber || '',
+        propertyAddress: `${invoiceKeyInfo.streetNumber || ''} ${invoiceKeyInfo.streetName || ''}`.trim(),
+        commissionDesc: propertyTypeValue === 'SALE' ? `${invoiceKeyInfo.sellCommission || ''}%` : 'half month',
+        atAmountDesc: propertyTypeValue === 'SALE'
+          ? `AT A SALE PRICE OF $${Number(invoiceKeyInfo.sellPrice || 0).toLocaleString()}`
+          : `AT A RENT AMOUNT OF $${Number(invoiceKeyInfo.sellPrice || 0).toLocaleString()}`,
+        mlsFees: invoiceFirstOBRow.sellingAmount || '',
+        hst: invoiceFirstOBRow.tax || '',
+        total: invoiceFirstOBRow.total || '',
+        closingDate: invoiceKeyInfo.closeDate || '',
+        referenceNumber: selectedInvoiceTrade.tradeNumber || ''
+      };
+
+      toast.info('Generating and sending PDF invoice...');
+
+      await axiosInstance.post('/email/send-invoice-pdf', {
+        recipientEmail: brokerEmail,
+        invoiceData,
+        invoiceType: 'brokerage'
+      });
+
+      toast.success(`Invoice PDF sent successfully to ${brokerEmail}`);
+      setReferenceNumber((prev) => prev + 1);
+
+    } catch (error) {
+      console.error('Error sending invoice PDF:', error);
+      toast.error('Failed to send invoice PDF: ' + (error.response?.data?.message || error.message));
+    }
+  };
+
+  // Email PDF lawyer invoice handler
+  const handleEmailLawyerPDF = async () => {
+    console.log('Email PDF button clicked');
+    
+    if (!selectedTradeForInvoice) {
+      toast.error('Please select a trade first');
+      return;
+    }
+
+    if (!lawyerType) {
+      toast.error('Please select lawyer type (Seller or Buyer)');
+      return;
+    }
+
+    // Get lawyer email based on lawyer type
+    let lawyerEmail = '';
+    let lawyerInfo = null;
+    
+    if (lawyerType === 'seller') {
+      lawyerInfo = selectedTradeForInvoice.people?.find(p => p.type === 'Seller Lawyer');
+      lawyerEmail = lawyerInfo?.email || '';
+    } else if (lawyerType === 'buyer') {
+      lawyerInfo = selectedTradeForInvoice.people?.find(p => p.type === 'Buyer Lawyer');
+      lawyerEmail = lawyerInfo?.email || '';
+    }
+
+    console.log('Lawyer type:', lawyerType);
+    console.log('Lawyer info:', lawyerInfo);
+    console.log('Lawyer email:', lawyerEmail);
+
+    if (!lawyerEmail) {
+      toast.error(`No email address found for ${lawyerType} lawyer. Please add an email address in the trade's people section.`);
+      return;
+    }
+
+    try {
+      // Calculate values for lawyer invoice (matching printLawyerInvoice logic)
+      const isLease = lawyerInvoiceForm.propertyType === "LEASE";
+      const price = isLease ? lawyerInvoiceForm.leasePrice : lawyerInvoiceForm.sellPrice;
+      
+      // Sum both listing and selling side commissions and HST
+      const listingCommissionPercent = parseFloat(lawyerInvoiceForm.listingCommissionPercent) || 0;
+      const sellingCommissionPercent = parseFloat(lawyerInvoiceForm.sellingCommissionPercent) || 0;
+      const totalCommissionPercent = (listingCommissionPercent + sellingCommissionPercent).toFixed(2);
+      
+      const listingCommissionAmount = parseFloat(lawyerInvoiceForm.listingCommissionAmount) || 0;
+      const sellingCommissionAmount = parseFloat(lawyerInvoiceForm.sellingCommissionAmount) || 0;
+      const totalCommissionAmount = (listingCommissionAmount + sellingCommissionAmount).toFixed(2);
+      
+      const listingHSTAmount = parseFloat(lawyerInvoiceForm.listingHSTAmount) || 0;
+      const sellingHSTAmount = parseFloat(lawyerInvoiceForm.sellingHSTAmount) || 0;
+      const totalHSTAmount = (listingHSTAmount + sellingHSTAmount).toFixed(2);
+
+      // Calculate balance to vendor
+      const balanceToVendor = calculateBalanceToVendor();
+      const balanceLabel = getBalanceLabel();
+
+      // Prepare lawyer invoice data with exact same structure as print
+      const invoiceData = {
+        date: lawyerInvoiceForm.date,
+        lawyerName: lawyerInvoiceForm.lawyerName,
+        address: lawyerInvoiceForm.address,
+        re: lawyerInvoiceForm.re,
+        propertyAddress: lawyerInvoiceForm.propertyAddress,
+        propertyType: lawyerInvoiceForm.propertyType,
+        sellPrice: lawyerInvoiceForm.sellPrice,
+        leasePrice: lawyerInvoiceForm.leasePrice,
+        commissionDescription: `To our commission of ${totalCommissionPercent}% + HST`,
+        totalCommissionAmount: totalCommissionAmount,
+        hstAmount: totalHSTAmount,
+        deposit: lawyerInvoiceForm.deposit,
+        balanceToVendor: balanceToVendor,
+        balanceLabel: balanceLabel,
+        closingDate: lawyerInvoiceForm.closingDate,
+        referenceNumber: lawyerInvoiceForm.trade,
+        tradeNumber: selectedTradeForInvoice.tradeNumber || ''
+      };
+
+      console.log('Sending lawyer invoice data:', invoiceData);
+      toast.info('Generating and sending lawyer invoice PDF...');
+
+      const response = await axiosInstance.post('/email/send-invoice-pdf', {
+        recipientEmail: lawyerEmail,
+        invoiceData,
+        invoiceType: 'lawyer'
+      });
+
+      console.log('Email response:', response.data);
+      toast.success(`Lawyer invoice PDF sent successfully to ${lawyerEmail}`);
+
+    } catch (error) {
+      console.error('Error sending lawyer invoice PDF:', error);
+      console.error('Error details:', error.response?.data);
+      
+      let errorMessage = 'Failed to send lawyer invoice PDF';
+      if (error.response?.data?.message) {
+        errorMessage += ': ' + error.response.data.message;
+      } else if (error.message) {
+        errorMessage += ': ' + error.message;
+      }
+      
+      toast.error(errorMessage);
+    }
+  };
+
   const handleLawyerInvoiceFormChange = (e) => {
     const { name, value } = e.target;
     setLawyerInvoiceForm((prev) => ({
@@ -2054,7 +2204,7 @@ const TradeInfo = ({ user }) => {
         {activeTab === "invoice" && (
           <div className="bg-white p-6 rounded-lg shadow-md max-w-3xl mx-auto mt-8">
             <h2 className="text-xl font-bold mb-4">Invoice</h2>
-            <form>
+            <form onSubmit={(e) => e.preventDefault()}>
               <div className="mb-4">
                 <label className="block text-md font-medium mb-2">
                   Select Invoice Type:
@@ -2269,7 +2419,7 @@ const TradeInfo = ({ user }) => {
                       <label className="block text-sm font-medium mb-1">
                         Closing Date
                       </label>
-                      <input
+                      <input 
                         type="text"
                         value={invoiceKeyInfo.closeDate || ""}
                         readOnly
@@ -2321,13 +2471,33 @@ const TradeInfo = ({ user }) => {
                       />
                     </div>
                   </div>
-                  <div className="pt-2">
+                  <div className="pt-2 flex gap-3">
                     <button
                       type="button"
-                      onClick={handlePrintInvoice}
-                      className="bg-blue-900 text-white px-6 py-2 rounded font-semibold"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        handlePrintInvoice();
+                      }}
+                      className="bg-blue-900 text-white px-6 py-2 rounded font-semibold hover:bg-blue-800 transition-colors"
                     >
                       Print Invoice
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        handleEmailPDF();
+                      }}
+                      className="bg-green-600 text-white px-6 py-2 rounded font-semibold hover:bg-green-700 transition-colors flex items-center gap-2"
+                      disabled={!invoiceFirstBroker.email}
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z" />
+                        <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" />
+                      </svg>
+                      Email PDF
                     </button>
                   </div>
                 </div>
@@ -2713,12 +2883,33 @@ const TradeInfo = ({ user }) => {
                         </div>
                       </div>
 
-                      <div className="mt-6">
+                      <div className="mt-6 flex gap-3">
                         <button
-                          onClick={printLawyerInvoice}
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            printLawyerInvoice();
+                          }}
                           className="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
                         >
                           Print Invoice
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            handleEmailLawyerPDF();
+                          }}
+                          className="bg-green-600 text-white px-6 py-2 rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 flex items-center gap-2"
+                          disabled={!selectedTradeForInvoice || !lawyerType}
+                        >
+                          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                            <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z" />
+                            <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" />
+                          </svg>
+                          Email PDF
                         </button>
                       </div>
                     </div>

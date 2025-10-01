@@ -9,14 +9,14 @@ module.exports = {
         NODE_ENV: "development",
         PORT: 5001,
         MONGO_URI:
-          "mongodb+srv://admin2026:subani2026@savemax.qqqjxz.mongodb.net/savemax_db?retryWrites=true&w=majority&appName=SaveMax",
+          "mongodb+srv://Subani:Sheli_2313@realstatedb.muxkgby.mongodb.net/moncton?retryWrites=true&w=majority&appName=realstatedb",
         DOMAIN: "localhost:5001",
       },
       env_production: {
         NODE_ENV: "production",
         PORT: 5001,
         MONGO_URI:
-          "mongodb+srv://admin2026:subani2026@savemax.qqqjxz.mongodb.net/savemax_db?retryWrites=true&w=majority&appName=SaveMax",
+          "mongodb+srv://Subani:Sheli_2313@realstatedb.muxkgby.mongodb.net/moncton?retryWrites=true&w=majority&appName=realstatedb",
         DOMAIN: "savemax.brokeragelead.ca",
         API_DOMAIN: "api.brokeragelead.ca",
       },

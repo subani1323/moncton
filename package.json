@@ -26,5 +26,8 @@
     "url": "https://github.com/thushan99/savemax-realty/issues"
   },
   "homepage": "https://github.com/thushan99/savemax-realty#readme",
-  "description": ""
+  "description": "",
+  "dependencies": {
+    "nodemailer": "^7.0.6"
+  }
 }
