@@ -273,6 +273,7 @@ router.post('/send-invoice-pdf', async (req, res) => {
         </head>
         <body>
           <div class="header">
+            <img src="https://res.cloudinary.com/dyv1yieeq/image/upload/v1759428862/logo1_tonzim.jpg" alt="Bestway Real Estate Ltd. Logo" style="width: 120px; margin-bottom: 10px;" />
             <div class="company-title">Bestway Real Estate Ltd., Brokerage</div>
             <div class="company-address">500 St.George Street, Moncton, NB  E1C 1Y3</div>
             <div>Office: 506-268-2900 | Fax: 506-268-2910</div>
@@ -356,6 +357,7 @@ router.post('/send-invoice-pdf', async (req, res) => {
         </head>
         <body>
           <div class="header">
+            <img src="https://res.cloudinary.com/dyv1yieeq/image/upload/v1759428862/logo1_tonzim.jpg" alt="Bestway Real Estate Ltd. Logo" style="width: 120px; margin-bottom: 10px;" />
             <div style="font-size: 20px; font-weight: bold; margin-top: 8px;">Bestway Real Estate Ltd., Brokerage</div>
             <div>500 St.George Street<br/>Moncton, NB  E1C 1Y3</div>
             <div>Phone: 506-268-2900 &nbsp; Fax: 506-268-2910</div>
@@ -433,6 +435,8 @@ router.post('/send-invoice-pdf', async (req, res) => {
     
     if (invoiceType === 'lawyer') {
       emailText = `
+Hello Dear Administrator
+
 Dear ${invoiceData.lawyerName || 'Counselor'},
 
 Please find attached the lawyer invoice for Trade #${invoiceData.tradeNumber}.
@@ -448,10 +452,15 @@ Bestway Real Estate Ltd., Brokerage
 500 St.George Street
 Moncton, NB E1C 1Y3
 Phone: 506-268-2900
+
+Please confirm receipt of this email. 
+Please Don't reply to the sender email.
       `;
       subject = `Lawyer Invoice - Trade #${invoiceData.tradeNumber || 'N/A'} - ${invoiceData.propertyAddress || ''}`;
     } else {
       emailText = `
+Hello Dear Administrator
+
 Dear ${invoiceData.brokerageName || 'Client'},
 
 Please find attached the invoice for Trade #${invoiceData.tradeNumber}.
@@ -467,6 +476,9 @@ Bestway Real Estate Ltd., Brokerage
 500 St.George Street
 Moncton, NB E1C 1Y3
 Phone: 506-268-2900
+
+Please confirm receipt of this email. Please
+Don't reply to the sender email.
       `;
       subject = `Invoice - Trade #${invoiceData.tradeNumber || 'N/A'} - ${invoiceData.propertyAddress || ''}`;
     }

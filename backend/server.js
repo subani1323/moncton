@@ -210,6 +210,12 @@ const outsideBrokerRoutes = require("./routes/outsideBroker");
 const lawyerRoutes = require("./routes/lawyer");
 const emailRoutes = require('./routes/email'); // Add email router
 
+// Serve static files from backend assets folder (for email attachments, logos, etc.)
+app.use('/assets', express.static(path.join(__dirname, 'assets'), {
+  maxAge: '24h', // Cache assets for 24 hours
+  etag: true,
+}));
+
 // API Routes Registration
 app.use("/api/reminders", reminderRoutes);
 app.use("/api/ledger", ledgerRoutes);
